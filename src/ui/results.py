@@ -1,16 +1,51 @@
-
 import tkinter as tk
 from tkinter import ttk
+
+
+class ResultsWindow(tk.Toplevel):
+    """Show the extracted receipts and Excel export in a separate window."""
+
+    def __init__(self, parent, export):
+        super().__init__(parent)
+        self.title("ReceiptSort | Results preview")
+        self.transient(parent)
+        self.geometry("1000x520")
+        self.minsize(440, 300)
+        self.bind("<Escape>", lambda event: self.destroy())
+
+        content = ttk.Frame(self, style="App.TFrame", padding=18)
+        content.pack(fill="both", expand=True)
+
+        ttk.Label(
+            content, text="Extracted receipt data", style="Status.TLabel",
+            font=("Georgia", 18, "bold")
+        ).pack(anchor="w", pady=(0, 12))
+
+        # Reserve the bottom row so the export button stays visible when resized.
+        footer = ttk.Frame(content, style="App.TFrame")
+        footer.pack(side="bottom", fill="x", pady=(12, 0))
+        self.record_count = ttk.Label(footer, style="Status.TLabel")
+        self.record_count.pack(side="left")
+        self.export_button = ttk.Button(
+            footer, text="Export to Excel", style="Primary.TButton", command=export
+        )
+        self.export_button.pack(side="right")
+        ttk.Button(footer, text="Close", command=self.destroy).pack(side="right", padx=(0, 8))
+
+        self.results_table = ResultsTable(content)
+        self.results_table.pack(fill="both", expand=True)
+
+    def display_records(self, records):
+        self.results_table.display_records(records)
+        count = len(records)
+        self.record_count.configure(text=f"{count} record" if count == 1 else f"{count} records")
 
 
 class ResultsTable:
     """Manage the receipt results table."""
 
     def __init__(self, parent):
-        # Create a frame to contain the results table.
         self.frame = ttk.Frame(parent)
-
-        # Define the columns used to display receipt information.
         self.columns = (
             "Date",
             "Time",
@@ -27,99 +62,35 @@ class ResultsTable:
             "AI_Inferred",
         )
 
-        # Create the table using Tkinter's Treeview widget.
-        self.table = ttk.Treeview(
-            self.frame,
-            columns=self.columns,
-            show="headings",
-        )
-
-        # Configure the heading and width of each column.
+        self.table = ttk.Treeview(self.frame, columns=self.columns, show="headings")
         for column in self.columns:
-            self.table.heading(
-                column,
-                text=column.replace("_", " ")
-            )
+            self.table.heading(column, text=column.replace("_", " "))
+            self.table.column(column, width=120, minwidth=80, anchor="center")
+        self.table.tag_configure("alternate", background="#eff5ef")
 
-            self.table.column(
-                column,
-                width=120,
-                minwidth=80,
-                anchor="center"
-            )
+        scrollbar_y = ttk.Scrollbar(self.frame, orient="vertical", command=self.table.yview)
+        scrollbar_x = ttk.Scrollbar(self.frame, orient="horizontal", command=self.table.xview)
+        self.table.configure(yscrollcommand=scrollbar_y.set, xscrollcommand=scrollbar_x.set)
 
-        # Add a vertical scrollbar to the table.
-        scrollbar_y = ttk.Scrollbar(
-            self.frame,
-            orient="vertical",
-            command=self.table.yview
-        )
-
-        # Add a horizontal scrollbar for wide tables.
-        scrollbar_x = ttk.Scrollbar(
-            self.frame,
-            orient="horizontal",
-            command=self.table.xview
-        )
-
-        # Connect the scrollbars to the table.
-        self.table.configure(
-            yscrollcommand=scrollbar_y.set,
-            xscrollcommand=scrollbar_x.set
-        )
-
-        # Arrange the table and scrollbars inside the frame.
-        self.table.grid(
-            row=0,
-            column=0,
-            sticky="nsew"
-        )
-
-        scrollbar_y.grid(
-            row=0,
-            column=1,
-            sticky="ns"
-        )
-
-        scrollbar_x.grid(
-            row=1,
-            column=0,
-            sticky="ew"
-        )
-
-        # Allow the table to expand when the window is resized.
+        self.table.grid(row=0, column=0, sticky="nsew")
+        scrollbar_y.grid(row=0, column=1, sticky="ns")
+        scrollbar_x.grid(row=1, column=0, sticky="ew")
         self.frame.rowconfigure(0, weight=1)
         self.frame.columnconfigure(0, weight=1)
 
     def display_records(self, records):
-        """Clear the table and display new receipt records."""
-
-        # Remove previously displayed rows.
         self.clear()
-
-        # Insert each receipt record into the table.
-        for record in records:
-            values = [
-                record.get(column, "")
-                for column in self.columns
-            ]
-
-            self.table.insert(
-                "",
-                tk.END,
-                values=values
-            )
+        for index, record in enumerate(records):
+            values = [record.get(column, "") for column in self.columns]
+            tags = ("alternate",) if index % 2 else ()
+            self.table.insert("", tk.END, values=values, tags=tags)
 
     def clear(self):
-        """Remove all rows from the results table."""
-
         for item in self.table.get_children():
             self.table.delete(item)
 
     def pack(self, **kwargs):
-        """Allow the results frame to be arranged using pack()."""
         self.frame.pack(**kwargs)
 
     def grid(self, **kwargs):
-        """Allow the results frame to be arranged using grid()."""
         self.frame.grid(**kwargs)
