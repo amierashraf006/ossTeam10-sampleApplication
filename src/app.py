@@ -23,6 +23,11 @@ from src.services.receipt_service import (
     SUPPORTED_FILES,
 )
 from src.ui.dashboard import Dashboard
+from src.services.category_service import (
+    load_categories,
+    add_category,
+    remove_category,
+)
 
 APP_TITLE = "ReceiptSort | AI Receipt Analyzer"
 
@@ -35,6 +40,7 @@ class ReceiptSortApp(tk.Tk):
 
         self.selected_paths: list[Path] = []
         self.records: list[dict] = []
+        self.categories = load_categories()
         self.api_key = tk.StringVar()
         self.status = tk.StringVar(value="Select receipt files or a ZIP archive to begin.")
         self._build_ui()
@@ -52,6 +58,8 @@ class ReceiptSortApp(tk.Tk):
             "clear_selection": self.clear_selection,
             "process": self.process_receipts,
             "export": self.export_excel,
+            "add_category": self.add_category,
+            "remove_category": self.remove_category,
         }
 
         # Create the dashboard and pass the shared application variables.
@@ -59,7 +67,8 @@ class ReceiptSortApp(tk.Tk):
             parent=self,
             api_key=self.api_key,
             status=self.status,
-            callbacks=callbacks
+            callbacks=callbacks,
+            categories=self.categories
         )
 
     
@@ -112,7 +121,19 @@ class ReceiptSortApp(tk.Tk):
         self._refresh_file_list()
         self.status.set("Selection cleared.")
 
-    
+    def add_category(self, categories, category):
+        """Add a category and update the application's category list."""
+
+        self.categories = add_category(categories, category)
+        return self.categories
+
+
+    def remove_category(self, categories, category):
+        """Remove a category and update the application's category list."""
+
+        self.categories = remove_category(categories, category)
+        return self.categories
+
     def process_receipts(self):
         """Handle receipt processing and update the application UI."""
 
@@ -133,7 +154,8 @@ class ReceiptSortApp(tk.Tk):
             # Delegate receipt extraction and AI parsing to the service module.
             self.records, errors = process_documents(
                 self.selected_paths,
-                self.api_key.get().strip()
+                self.api_key.get().strip(),
+                self.categories
             )
 
             # Refresh the table with the newly processed records.

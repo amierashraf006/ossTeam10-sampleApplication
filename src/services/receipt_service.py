@@ -20,6 +20,7 @@ SUPPORTED_FILES = {
 def process_documents(
     selected_paths: list[Path],
     api_key: str = "",
+    categories: list[str] | None = None,
 ) -> tuple[list[dict], list[str]]:
     """
     Extract and process receipt documents.
@@ -82,17 +83,18 @@ def process_documents(
                             continue
 
                         try:
-                            # Pass the API key only if the user provided one.
                             kwargs = {}
 
+                            # Pass the API key if the user provided one.
                             if api_key:
                                 kwargs["api_key"] = api_key
 
-                            # Use the library's AI parser to extract receipt data.
-                            parsed = parse_document(
-                                str(document),
-                                **kwargs
-                            )
+                            # Pass the user's selected categories to the receiptsort library.
+                            if categories is not None:
+                                kwargs["categories"] = categories
+
+                            # Let the library handle AI receipt parsing.
+                            parsed = parse_document(str(document), **kwargs)
 
                             # Ensure the result is a list of records.
                             if isinstance(parsed, dict):
