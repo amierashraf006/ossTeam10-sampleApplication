@@ -1,5 +1,6 @@
 
 import tempfile
+import time
 from pathlib import Path
 
 # Import the functions provided by the receiptsort library.
@@ -93,8 +94,33 @@ def process_documents(
                             if categories is not None:
                                 kwargs["categories"] = categories
 
-                            # Let the library handle AI receipt parsing.
-                            parsed = parse_document(str(document), **kwargs)
+                            # Retry AI parsing when the Gemini service is overloaded.
+                            max_retries = 5
+
+                            for attempt in range(max_retries + 1):
+                                try:
+                                    parsed = parse_document(str(document), **kwargs)
+                                    break
+                                except Exception as exc:
+                                    error_message = str(exc).lower()
+                                    
+                                    retryable = any(
+                                        keyword in error_message
+                                        for keyword in (
+                                            "high demand",
+                                            "overloaded",
+                                            "503",
+                                            "unavailable",
+                                )
+                         )
+
+                                     # Raise the error if it cannot be retried
+                                    # or the maximum retry count is reached.
+                                    if not retryable or attempt == max_retries:
+                                        raise
+
+                                    # Increase the waiting time before each retry.
+                                    time.sleep(2 ** attempt)
 
                             # Ensure the result is a list of records.
                             if isinstance(parsed, dict):
