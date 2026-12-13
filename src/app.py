@@ -35,7 +35,7 @@ class ReceiptSortApp(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title(APP_TITLE)
-        self.geometry("1180x760")
+        self.geometry("944x608")
         self.minsize(900, 580)
 
         self.selected_paths: list[Path] = []
