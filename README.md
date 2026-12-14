@@ -83,7 +83,7 @@ Your API key is entered directly into the application and is not intended to be 
 After installing the dependencies, run:
 
 ```bash
-python app.py
+python -m src.app
 ```
 
 The application window will open.
